@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tulis</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat&family=DM+Sans:ital,wght@0,400;0,700;1,400&family=DM+Serif+Text:ital@0;1&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<style>.alat{position:sticky;top:0;z-index:2;background:#fff;display:flex;flex-wrap:wrap;gap:8px;padding:12px 0;border-bottom:1px solid #d8d1d3}
+.dua{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:16px;align-items:start}
+#pratinjau{border:1px solid #d8d1d3;min-width:0;overflow-wrap:anywhere}
+#judul{width:100%;font-size:2rem;margin-bottom:12px}
+#isi{min-height:60vh;border:1px solid #d8d1d3;padding:20px}
+@media(max-width:800px){.dua{grid-template-columns:1fr}.alat{position:static}}
+
+[data-c][aria-pressed=true]{background:#171314;color:#fff;border-color:#171314}
+</style>
+<div id="masuk" class="wadah" hidden>
+  <h2>Masuk</h2>
+  <p><input id="email" type="email" placeholder="Email"> <input id="sandi" type="password" placeholder="Password"> <button id="login" class="utama">Masuk</button></p>
+</div>
+<div id="editor" class="wadah" style="max-width:1300px" hidden>
+  <div class="alat">
+    <a href="index.html">Beranda</a> <button onclick="db.auth.signOut().then(() => location.reload())">Keluar</button>
+    <select id="template" aria-label="Template"><option value="lembut">Lembut</option><option value="semoga">Semoga</option><option value="cerita">Cerita</option><option value="novel">Novel</option><option value="surat">Surat</option></select>
+    <select id="kategori" aria-label="Kategori"><option>Relationship</option><option>Realitas</option><option>Pengetahuan</option><option>Kata bijak</option></select>
+    <select id="fontJudul" aria-label="Font judul"><option value="">Font judul</option><option>DM Sans</option><option>DM Serif Text</option><option>Libre Caslon Text</option><option>Caveat</option><option>Dancing Script</option><option>Great Vibes</option><option>Parisienne</option></select>
+    <select id="font" aria-label="Font isi"><option value="">Font isi</option><option>DM Sans</option><option>DM Serif Text</option><option>Libre Caslon Text</option><option>Caveat</option><option>Dancing Script</option><option>Great Vibes</option><option>Parisienne</option></select>
+    <select id="ukuran" aria-label="Ukuran"><option value="16">Kecil</option><option value="18" selected>Sedang</option><option value="22">Besar</option><option value="28">Sangat besar</option></select>
+    <button data-c="bold"><b>B</b></button> <button data-c="italic"><i>I</i></button>
+    <button data-c="justifyLeft">Kiri</button> <button data-c="justifyCenter">Tengah</button> <button data-c="justifyRight">Kanan</button> <button data-c="justifyFull">Rata penuh</button>
+    <label>Latar <input type="color" id="warna" value="#f4e3e5"></label> <button id="reset">Warna asli</button>
+    <label>Foto <input type="file" id="foto" accept="image/*"></label>
+    <button id="terbit" class="utama">Terbitkan</button>
+  </div>
+  <div class="dua">
+    <article id="pratinjau" aria-label="Pratinjau"></article>
+    <div>
+      <input id="judul" placeholder="Judul tulisan" aria-label="Judul">
+      <div id="isi" contenteditable="true" role="textbox" aria-label="Isi tulisan"></div>
+    </div>
+  </div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="tampil.js"></script>
+<script>
+const id = new URLSearchParams(location.search).get("id");
+let foto = "";
+let latar = "";
+function gaya() {
+  let g = `font-size:${$("#ukuran").value}px;`;
+  if ($("#font").value) g += `font-family:'${$("#font").value}';`;
+  if ($("#fontJudul").value) g += `--jf:'${$("#fontJudul").value}';`;
+  if (latar) g += `--bg:${latar};`;
+  return g;
+}
+const ambil = () => ({
+  judul: $("#judul").value.trim(), kategori: $("#kategori").value, template: $("#template").value,
+  isi: $("#isi").innerHTML, foto, gaya: gaya()
+});
+function segarkan() {
+  const p = $("#pratinjau");
+  tampil(p, ambil());
+  // kotak tulis dan judul mengikuti font serta warna pratinjau
+  const badan = getComputedStyle(p.querySelector(".badan"));
+  const kertas = getComputedStyle($("#template").value === "surat" ? p.querySelector(".lembar") : p);
+  Object.assign($("#isi").style, {fontFamily:badan.fontFamily, fontSize:badan.fontSize, color:badan.color, background:kertas.backgroundColor});
+  $("#judul").style.fontFamily = getComputedStyle(p.querySelector("h1")).fontFamily;
+}
+$("#editor").oninput = $("#editor").onchange = e => { if (e.target.id === "warna") latar = e.target.value; segarkan(); };
+$("#reset").onclick = () => { latar = ""; segarkan(); };
+document.querySelectorAll("[data-c]").forEach(b => {
+  b.onmousedown = e => e.preventDefault();
+  b.onclick = () => { $("#isi").focus(); document.execCommand(b.dataset.c); segarkan(); tandai(); };
+});
+// tombol gelap = gaya sedang aktif di posisi kursor
+function tandai() {
+  document.querySelectorAll("[data-c]").forEach(b => b.setAttribute("aria-pressed", document.queryCommandState(b.dataset.c)));
+}
+document.addEventListener("selectionchange", () => { if ($("#isi").contains(getSelection().anchorNode)) tandai(); });
+$("#isi").onpaste = e => { e.preventDefault(); document.execCommand("insertText", false, e.clipboardData.getData("text/plain")); };
+$("#foto").onchange = async e => {
+  if (!e.target.files[0]) return;
+  const g = await createImageBitmap(e.target.files[0]);
+  const s = Math.min(1, 1000 / g.width), c = document.createElement("canvas");
+  c.width = g.width * s; c.height = g.height * s;
+  c.getContext("2d").drawImage(g, 0, 0, c.width, c.height);
+  foto = c.toDataURL("image/jpeg", .8); segarkan();
+};
+$("#terbit").onclick = async () => {
+  const t = ambil();
+  if (!t.judul || !$("#isi").innerText.trim()) return alert("Isi judul dan tulisan dulu.");
+  $("#terbit").disabled = true;
+  const q = id ? db.from("tulisan").update(t).eq("id", id) : db.from("tulisan").insert(t);
+  const {data, error} = await q.select("id").single();
+  if (error) { $("#terbit").disabled = false; return alert("Gagal menerbitkan: " + error.message); }
+  location.href = "baca.html?id=" + data.id;
+};
+async function buka() {
+  $("#masuk").hidden = true; $("#editor").hidden = false;
+  if (id) {
+    const {data} = await db.from("tulisan").select("*").eq("id", id).single();
+    if (!data) return location.href = "tulis.html";
+    for (const k of ["judul","kategori","template"]) $("#" + k).value = data[k];
+    $("#isi").innerHTML = data.isi; foto = data.foto || "";
+    const d = document.createElement("div"); d.style.cssText = data.gaya || "";
+    $("#font").value = d.style.fontFamily.replace(/["']/g, "");
+    $("#fontJudul").value = d.style.getPropertyValue("--jf").replace(/["']/g, "").trim();
+    $("#ukuran").value = parseInt(d.style.fontSize) || 18;
+    latar = d.style.getPropertyValue("--bg").trim();
+    if (latar) $("#warna").value = latar;
+  }
+  segarkan();
+}
+$("#login").onclick = async () => {
+  const {error} = await db.auth.signInWithPassword({email:$("#email").value, password:$("#sandi").value});
+  if (error) alert("Email atau password salah."); else buka();
+};
+db.auth.getSession().then(({data}) => data.session ? buka() : $("#masuk").hidden = false);
+</script>
+</body>
+</html>

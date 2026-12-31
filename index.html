@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hello there!</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat&family=DM+Sans:ital,wght@0,400;0,700;1,400&family=DM+Serif+Text:ital@0;1&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<div class="wadah">
+<header class="sapa">
+  <h1>Hello there!</h1>
+  <input type="search" id="cari" placeholder="Cari judul atau kategori…" aria-label="Cari">
+</header>
+<h2>New Post</h2>
+<p id="status">Memuat…</p>
+<div class="grid" id="grid"></div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+(async () => {
+  const {data, error} = await db.from("tulisan").select("id,judul,kategori,foto,dibuat").order("dibuat", {ascending:false});
+  if (error) return $("#status").textContent = "Gagal memuat. Cek config.js dan setup.sql.";
+  $("#status").textContent = data.length ? "" : "Belum ada tulisan.";
+  const kartu = data.map(t => {
+    const a = document.createElement("a");
+    a.className = "kartu"; a.href = "baca.html?id=" + t.id;
+    a.innerHTML = '<img class="sampul" alt=""><h3></h3><small></small>';
+    if (t.foto) a.querySelector("img").src = t.foto; else a.querySelector("img").removeAttribute("alt");
+    a.querySelector("h3").textContent = t.judul;
+    a.querySelector("small").textContent = t.kategori + ", " + tanggal(t.dibuat);
+    $("#grid").append(a);
+    return [a, (t.judul + " " + t.kategori).toLowerCase()];
+  });
+  $("#cari").oninput = e => kartu.forEach(([a,teks]) => a.hidden = !teks.includes(e.target.value.toLowerCase()));
+})();
+</script>
+</body>
+</html>

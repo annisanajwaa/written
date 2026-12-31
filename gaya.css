@@ -1,0 +1,76 @@
+@import url("https://fonts.googleapis.com/css2?family=Dancing+Script&family=Great+Vibes&family=Parisienne&family=Caveat&family=DM+Sans:ital,wght@0,400;0,700;1,400&family=DM+Serif+Text&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap");
+*{box-sizing:border-box;margin:0}
+body{color:#171314;background:#fff;font:16px/1.7 "DM Sans",Arial,sans-serif}
+h1,h2,h3{font-family:"DM Serif Text",Georgia,serif;font-weight:400;line-height:1.2}
+a{color:inherit}
+.wadah{max-width:1100px;margin:0 auto;padding:24px}
+input,select,textarea,button{font:inherit;color:#171314;background:#fff;border:1px solid #d8d1d3;border-radius:8px;padding:8px 14px}
+button{cursor:pointer}
+button:disabled{cursor:default;opacity:.6}
+.utama{background:#171314;color:#fff}
+
+.sapa{min-height:75vh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+.sapa h1{font-size:clamp(2.6rem,7vw,4.5rem)}
+.sapa input{width:min(820px,100%);border:1.5px solid #171314;border-radius:99px;padding:16px 28px}
+h2{text-align:center;font-size:2.4rem;margin:32px 0 48px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:48px 32px}
+.kartu{text-decoration:none}
+.sampul{display:block;aspect-ratio:3/2;background:#daced1;object-fit:cover;width:100%;margin-bottom:12px}
+.kartu h3{font-size:1.4rem}
+
+.tulisan{padding:48px max(24px,calc(50% - 340px))}
+.tulisan h1{font-size:clamp(2rem,5vw,3rem);margin-bottom:32px}
+.tulisan img{display:block;width:100%;margin-bottom:24px}
+.badan{overflow-wrap:anywhere}
+.lembut{font-family:"Libre Caslon Text",serif;text-align:justify}
+.semoga{color:#fff;text-align:center}
+.semoga h1{font-style:italic}
+.semoga img{max-width:440px;margin-inline:auto}
+.semoga .badan{max-width:440px;margin:auto;text-align:left}
+
+/* font tambahan, pilihan warna, dan template */
+.tulisan h1{font-family:var(--jf,"DM Serif Text"),serif}
+.lembut{background:var(--bg,#f4e3e5)}
+.semoga{background:var(--bg,#7f242d)}
+.cerita{display:flow-root;background:var(--bg,#fff)}
+.cerita img{float:left;width:45%;margin:6px 28px 16px 0}
+@media(max-width:560px){.cerita img{float:none;width:100%}}
+
+.novel{background:var(--bg,#fff);font-family:"Libre Caslon Text",serif;text-align:justify}
+.novel::before{content:"❦";display:block;font-size:4rem;opacity:.35;margin-bottom:56px}
+.novel h1{font-family:var(--jf,"Great Vibes"),cursive;text-align:right;margin-bottom:48px}
+.novel img{display:block;max-width:70%;margin-inline:auto}
+.novel .badan{text-indent:2em}
+.novel .badan::first-letter{font-size:2em}
+
+.surat{background:var(--bg,#c4a0a8);padding:32px 16px}
+.surat .lembar{max-width:820px;margin:auto;background:#fff;color:#171314;padding:32px}
+.surat h1{font-size:1.8rem;text-align:center}
+.surat .kolom{columns:2 240px;column-gap:28px;font-style:italic;text-align:justify}
+.surat img{filter:grayscale(1);margin-bottom:16px}
+
+/* ponsel */
+img{max-width:100%}
+h1,h3{overflow-wrap:anywhere}
+@media(max-width:600px){
+  .wadah{padding:16px}
+  input,select,textarea{font-size:16px;max-width:100%}
+  #email,#sandi,#nama,#login{width:100%;margin-bottom:8px}
+  .sapa{min-height:60vh}
+  h2{font-size:2rem;margin:24px 0 32px}
+  .grid{grid-template-columns:1fr;gap:32px}
+  .tulisan{padding:32px 20px}
+  .lembut,.novel,.surat .kolom{text-align:left}
+  .semoga .badan{max-width:none}
+  .novel img{max-width:100%}
+  .surat{padding:16px 10px}
+  .surat .lembar{padding:20px 16px}
+  .surat .kolom{columns:1}
+}
+@media(max-width:800px){
+  #editor .alat{position:sticky;flex-wrap:nowrap;overflow-x:auto;align-items:center}
+  #editor .alat>*{flex:none;white-space:nowrap}
+  #editor .dua{grid-template-columns:minmax(0,1fr)}
+  #editor .dua>div{order:-1}
+  #editor #isi{min-height:45vh}
+}

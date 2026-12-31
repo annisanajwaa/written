@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baca</title>
+<link href="https://fonts.googleapis.com/css2?family=Caveat&family=DM+Sans:ital,wght@0,400;0,700;1,400&family=DM+Serif+Text:ital@0;1&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="gaya.css">
+</head>
+<body>
+<div class="wadah"><a href="index.html">Kembali</a> <span id="pemilik" hidden><a id="edit">Edit</a> <button id="hapus">Hapus</button></span></div>
+<article id="artikel">Memuat…</article>
+<div class="wadah" style="max-width:680px">
+  <p><button id="suka">Suka</button> <select id="nilai" aria-label="Rating"><option value="">Beri rating</option><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select> <span id="rata"></span></p>
+  <h3 style="margin:32px 0 12px">Komentar</h3>
+  <div id="daftar"></div>
+  <p><input id="nama" placeholder="Nama" maxlength="40" aria-label="Nama"></p>
+  <p><textarea id="pesan" rows="3" maxlength="500" placeholder="Tulis komentar" style="width:100%" aria-label="Komentar"></textarea></p>
+  <button id="kirim" class="utama">Kirim komentar</button>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="tampil.js"></script>
+<script>
+const id = Number(new URLSearchParams(location.search).get("id"));
+let saya;
+try { saya = localStorage.getItem("pengunjung") || crypto.randomUUID(); localStorage.setItem("pengunjung", saya); }
+catch { saya = crypto.randomUUID(); }
+
+async function reaksi() {
+  const s = await db.from("suka").select("pengunjung").eq("tulisan_id", id);
+  const r = await db.from("rating").select("pengunjung,nilai").eq("tulisan_id", id);
+  const suka = s.data || [], rating = r.data || [];
+  $("#suka").textContent = "Suka (" + suka.length + ")";
+  $("#suka").disabled = suka.some(x => x.pengunjung === saya);
+  $("#nilai").disabled = rating.some(x => x.pengunjung === saya);
+  $("#rata").textContent = rating.length ? "Rata-rata " + (rating.reduce((a,x) => a + x.nilai, 0) / rating.length).toFixed(1) + " dari " + rating.length + " orang" : "";
+}
+async function komentar() {
+  const {data} = await db.from("komentar").select("*").eq("tulisan_id", id).order("dibuat");
+  $("#daftar").replaceChildren(...(data || []).map(k => {
+    const p = document.createElement("p"), b = document.createElement("b");
+    b.textContent = k.nama + ": "; p.append(b, k.pesan); return p;
+  }));
+}
+$("#suka").onclick = async () => { await db.from("suka").insert({tulisan_id:id, pengunjung:saya}); reaksi(); };
+$("#nilai").onchange = async e => { await db.from("rating").insert({tulisan_id:id, pengunjung:saya, nilai:Number(e.target.value)}); reaksi(); };
+$("#kirim").onclick = async () => {
+  const nama = $("#nama").value.trim(), pesan = $("#pesan").value.trim();
+  if (!nama || !pesan) return alert("Isi nama dan komentar dulu.");
+  const {error} = await db.from("komentar").insert({tulisan_id:id, nama, pesan});
+  if (error) return alert("Komentar gagal dikirim.");
+  $("#pesan").value = ""; komentar();
+};
+(async () => {
+  const {data} = await db.from("tulisan").select("*").eq("id", id).single();
+  if (!data) return $("#artikel").textContent = "Tulisan tidak ditemukan.";
+  document.title = data.judul; tampil($("#artikel"), data);
+  reaksi(); komentar();
+  const {data:{session}} = await db.auth.getSession();
+  if (!session) return;
+  $("#pemilik").hidden = false; $("#edit").href = "tulis.html?id=" + id;
+  $("#hapus").onclick = async () => {
+    if (!confirm("Hapus tulisan ini?")) return;
+    const {error} = await db.from("tulisan").delete().eq("id", id);
+    if (error) alert("Gagal menghapus."); else location.href = "index.html";
+  };
+})();
+</script>
+</body>
+</html>
