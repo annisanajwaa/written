@@ -3,38 +3,87 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Hello there!</title>
-<link href="https://fonts.googleapis.com/css2?family=Caveat&family=DM+Sans:ital,wght@0,400;0,700;1,400&family=DM+Serif+Text:ital@0;1&family=Libre+Caslon+Text:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<title>Catatan</title>
 <link rel="stylesheet" href="gaya.css">
+<style>
+.depan{text-align:center;padding:112px 20px 40px;border-bottom:1px solid #e5e5e5;color:#111}
+.depan h1{font-size:clamp(2.4rem,6vw,3.6rem)}
+.depan p{color:#666;margin-top:8px}
+.depan input{width:min(640px,100%);margin-top:40px;padding:13px 24px;border:1px solid #111;border-radius:99px}
+.kategori{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 28px;margin-top:28px}
+.kategori button{border:0;border-bottom:1px solid transparent;border-radius:0;padding:4px 0;color:#666;background:none}
+.kategori button[aria-pressed=true]{color:#111;border-bottom-color:#111}
+#kepala{margin:56px 0 40px;font-size:2rem}
+.sampul{background:#e4e4e4;filter:grayscale(1)}
+.kartu h3{font-size:1.3rem}
+.kartu small{color:#777}
+.kartu:hover h3{text-decoration:underline}
+.kartu[hidden]{display:none}
+.tengah{text-align:center;margin:40px 0}
+#lagi{border:1px solid #111;border-radius:99px;padding:10px 28px}
+#pemilik{position:absolute;top:16px;right:20px}
+</style>
 </head>
 <body>
-<div class="wadah">
-<header class="sapa">
-  <h1>Hello there!</h1>
-  <input type="search" id="cari" placeholder="Cari judul atau kategori…" aria-label="Cari">
+<a id="pemilik" href="tulis.html" hidden>Tulis</a>
+<header class="depan">
+  <h1>Catatan</h1>
+  <p>Tulisan tentang rasa, realitas, dan pengetahuan.</p>
+  <input type="search" id="cari" placeholder="Cari judul tulisan" aria-label="Cari judul tulisan">
+  <div class="kategori">
+    <button aria-pressed="true">Semua</button>
+    <button aria-pressed="false">Relationship</button>
+    <button aria-pressed="false">Realitas</button>
+    <button aria-pressed="false">Pengetahuan</button>
+    <button aria-pressed="false">Kata bijak</button>
+  </div>
 </header>
-<h2>New Post</h2>
-<p id="status">Memuat…</p>
-<div class="grid" id="grid"></div>
-</div>
+<main class="wadah">
+  <h2 id="kepala">New Post</h2>
+  <p id="status" class="tengah">Memuat…</p>
+  <div class="grid" id="grid"></div>
+  <p class="tengah"><button id="lagi" hidden>Lihat semua tulisan</button></p>
+</main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
+let kartu = [], kategori = "Semua", semua = false;
+
+function saring() {
+  const q = $("#cari").value.trim().toLowerCase();
+  const cocok = kartu.filter(k => (kategori === "Semua" || k.kategori === kategori) && k.judul.includes(q));
+  const awal = !q && kategori === "Semua"; // batas 6 hanya di tampilan awal
+  const tampilkan = awal && !semua ? cocok.slice(0, 6) : cocok;
+  kartu.forEach(k => k.el.hidden = !tampilkan.includes(k));
+  $("#kepala").textContent = q ? "Hasil pencarian" : kategori !== "Semua" ? kategori : semua ? "Semua tulisan" : "New Post";
+  $("#status").textContent = cocok.length ? "" : "Maaf, tulisannya belum tersedia.";
+  $("#lagi").hidden = !awal || cocok.length <= 6;
+  $("#lagi").textContent = semua ? "Tampilkan yang terbaru saja" : "Lihat semua tulisan";
+}
+$("#cari").oninput = saring;
+$("#lagi").onclick = () => { semua = !semua; saring(); };
+document.querySelectorAll(".kategori button").forEach(b => b.onclick = () => {
+  kategori = b.textContent;
+  document.querySelectorAll(".kategori button").forEach(x => x.setAttribute("aria-pressed", x === b));
+  saring();
+});
+
 (async () => {
   const {data, error} = await db.from("tulisan").select("id,judul,kategori,foto,dibuat").order("dibuat", {ascending:false});
-  if (error) return $("#status").textContent = "Gagal memuat. Cek config.js dan setup.sql.";
-  $("#status").textContent = data.length ? "" : "Belum ada tulisan.";
-  const kartu = data.map(t => {
+  if (error) return $("#status").textContent = "Maaf, tulisan belum bisa dimuat. Coba lagi sebentar.";
+  kartu = data.map(t => {
     const a = document.createElement("a");
     a.className = "kartu"; a.href = "baca.html?id=" + t.id;
     a.innerHTML = '<img class="sampul" alt=""><h3></h3><small></small>';
-    if (t.foto) a.querySelector("img").src = t.foto; else a.querySelector("img").removeAttribute("alt");
+    if (t.foto) a.querySelector("img").src = t.foto;
     a.querySelector("h3").textContent = t.judul;
     a.querySelector("small").textContent = t.kategori + ", " + tanggal(t.dibuat);
     $("#grid").append(a);
-    return [a, (t.judul + " " + t.kategori).toLowerCase()];
+    return {el:a, judul:t.judul.toLowerCase(), kategori:t.kategori};
   });
-  $("#cari").oninput = e => kartu.forEach(([a,teks]) => a.hidden = !teks.includes(e.target.value.toLowerCase()));
+  saring();
+  const {data:{session}} = await db.auth.getSession();
+  $("#pemilik").hidden = !session;
 })();
 </script>
 </body>
